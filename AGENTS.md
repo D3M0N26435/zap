@@ -10,6 +10,7 @@ Files:
 - `styles.css` — custom CSS (glassmorphism, bubbles, buttons).
 - `app.js` — all application logic and rendering (classic script, not a module).
 - `tailwind.config.js` — sets the `brand` (red) palette and fonts on the Tailwind CDN.
+- `FIRESTORE.md` — optional guide for uploading the Firestore export with the Admin SDK.
 
 ## Run / verify
 
@@ -23,9 +24,9 @@ Files:
 
 - Data lives in `localStorage` under `calzagestion_traspasos_v1` and `calzagestion_creditos_v1`
   (see `STORAGE_KEYS`). Stored JSON is parsed as-is; there are no formal migrations.
-- `normalizarTraspaso()` backfills new optional fields (`tallaNueva`) for old records. Add
-  normalization there when introducing optional fields; bump the `_v1` key only for breaking
-  shape changes, since a bump discards existing users' data.
+- `normalizarTraspaso()` backfills new optional fields (`tallaNueva`, `llegado`, `tiendaAlias`)
+  for old records. Add normalization there when introducing optional fields; bump the `_v1` key
+  only for breaking shape changes, since a bump discards existing users' data.
 - On first load, `cargarDatos()` seeds demo records into those keys if they are absent. To reset
   to demo data, delete both keys and reload.
 - State mutation pattern: mutate the `traspasos` / `creditos` arrays, then call
@@ -35,14 +36,32 @@ Files:
 ## Backup / import
 
 - `exportarRespaldo()` downloads `cambiazo-respaldo-<fecha>_<hora>.json` containing
-  `{ app, schemaVersion, exportedAt, traspasos, creditos }`. Keep this shape stable; it is meant
-  for a later Firestore upload (one collection per array).
+  `{ app, schemaVersion, exportedAt, sucursales, traspasos, creditos }`. Keep this shape stable;
+  it is meant for a later Firestore upload (one collection per array).
+- `exportarParaFirestore()` downloads a separate file shaped as
+  `{ app, exportedAt, collections: { sucursales, traspasos, creditos } }`, where each record is a
+  `{ id, ...campos }` document ready to write into a Firestore collection with `setDoc`.
 - `procesarArchivoRespaldo()` → `normalizarRespaldo()` accepts that wrapper, a `{ data: {...} }`
   wrapper, or a plain traspasos array. Records without a string `id` are discarded.
 - `abrirModalImportacion()` offers "Combinar" (merge by `id`, imported wins) or "Reemplazar
   todo". Both persist with `guardarTraspasos()` / `guardarCreditos()` and re-render.
 - Last export timestamp lives under `cambiazo_ultimo_respaldo_v1`; `actualizarInfoRespaldo()`
   updates the backup card and is called from both save functions.
+
+## Printing (hoja o ticket)
+
+- `abrirModalImpresion()` offers three ranges: `hoy`, `pendientes` (only records dated before today
+  that still lack `llegado`, `conDocumento` or `subidoSistema`), and `ambos` (the default union).
+  `movimientosParaImprimir()` applies the filter and sorts "Urgente" first.
+- `imprimirMovimientos(papel)` renders into `#area-impresion` and injects `#estilo-pagina-impresion`
+  with `@page { size: A4 }` or `@page { size: 80mm auto }`. `styles.css` hides every other direct
+  child of `<body>` under `@media print`, so keep `#area-impresion` as a direct body child.
+- `htmlImpresion()` keeps the detailed four-line body for A4. For `ticket`, it intentionally drops
+  type/responsible/date/tick fields and prints only `código · talla` on the left plus, right-aligned
+  in the same row, a `[ ] alias` checkbox for each code in `tiendasPosibles`, filtered through
+  `SUCURSALES` so the catalog order wins. Legacy records with no `tiendasPosibles` fall back to
+  their source `tienda`. There is no "all stores" legend. Keep `escapeHtml()` on all user text in
+  both branches. Do not call `window.print()` without a non-empty filtered list.
 
 ## Domain literals — do not rename casually
 
@@ -56,6 +75,13 @@ Status values are exact Spanish strings compared in filters, dashboard, badges, 
 - `llegado` is a separate boolean from `conDocumento`: "Llegó / No llegó" for the shoe itself. It
   defaults to `false` for new records (`normalizarTraspaso()` backfills it) and is toggled only
   from the movement cards via `toggleTraspasoLlegado()`.
+- Sucursales are a fixed catalog in `SUCURSALES`: code `24401` → alias `01`, `24402` → `02`,
+  `24403` → `03`, `24405` → `05`, `24406` → `06`, `24901` → `BG`. Records store the full code in
+  `tienda` and the short label in `tiendaAlias`; `resolverSucursal()` accepts either one and
+  `etiquetaTienda()` renders the alias. Do not replace the catalog with a raw text field.
+- `tiendasPosibles` is an array of candidate store codes chosen at creation time (multi-select);
+  at least one is required. It is independent from `tienda` (the confirmed source), which is the
+  only store editable later from the dashboard card. `normalizarTraspaso()` backfills it to `[]`.
 
 Changing any literal requires updating every comparison (`actualizarDashboard`, `render*`,
 `getTraspasosFiltrados`, PDF exports). Business rules embedded in code: a `Dejó a cuenta` whose
@@ -69,9 +95,14 @@ only `Pagado` records count toward the "Sin Liquidar" metric via the `liquidado`
   classic script; converting it to `type="module"` breaks all inline handlers.
 - Keep existing element IDs (traspaso form fields are prefixed `t-`, crédito fields `c-`).
   `handleTipoChange()` swaps the size label and shows/hides `#wrap-talla-nueva`; keep those IDs.
-- The store is a free-text field (`t-tienda`) and can be edited after creation via
-  `abrirModalEditarTienda()` / `guardarTienda()` from each traspaso card. Do not reintroduce a
-  `<datalist>` restriction.
+- The store is picked from the `SUCURSALES` catalog via `#t-tienda` (a `<select>` of aliases plus
+  an "Otro" option revealed by `handleTiendaChange()` into `#t-tienda-otro`). Keep both IDs.
+  It stays editable after creation via `abrirModalEditarTienda()` / `guardarTienda()`, which use
+  `#select-edit-tienda` + `#input-edit-tienda` and `handleEditTiendaChange()`. Do not reintroduce a
+  `<datalist>` restriction or drop the "Otro" escape hatch.
+- `#tiendas-posibles` holds the candidate-store checkboxes, generated from `SUCURSALES` by
+  `renderSelectorTiendasPosibles()` on load and cleared by `resetSelectorTiendasPosibles()` after a
+  successful submit. `tiendasPosiblesSeleccionadas()` is the only reader at submit time.
 - Movement cards are one per row (`#lista-traspasos` is `space-y-2`, not a grid). Use
   `.movimiento-card` for the thin horizontal layout and `.tick-chip` / `.fecha-chip` for the
   compact "Llegó", document, system and date controls defined in `styles.css`.

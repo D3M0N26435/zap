@@ -1,0 +1,50 @@
+[debug] [2026-12-11T15:39:52.372Z] ----------------------------------------------------------------------
+[debug] [2026-12-11T15:39:52.376Z] Command:       /usr/bin/node /home/gbrl/.npm-global/bin/firebase deploy
+[debug] [2026-12-11T15:39:52.377Z] CLI Version:   15.39.0
+[debug] [2026-12-11T15:39:52.377Z] Platform:      linux
+[debug] [2026-12-11T15:39:52.377Z] Node Version:  v26.13.1
+[debug] [2026-12-11T15:39:52.378Z] Detected Agent: unknown
+[debug] [2026-12-11T15:39:52.378Z] Time:          Fri Dec 11 2026 11:39:52 GMT-0400 (hora de Bolivia)
+[debug] [2026-12-11T15:39:52.378Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-12-11T15:39:54.567Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-12-11T15:39:54.567Z] > authorizing via signed-in user (d3m0n427587@gmail.com)
+[debug] [2026-12-11T15:39:54.568Z] [iam] checking project zapos-ecd4e for permissions ["firebase.projects.get","firebase.projects.update","firebaseauth.configs.update","firebasehosting.sites.update"]
+[debug] [2026-12-11T15:39:54.600Z] Checked if tokens are valid: true, expires at: 1797006712988
+[debug] [2026-12-11T15:39:54.601Z] Checked if tokens are valid: true, expires at: 1797006712988
+[debug] [2026-12-11T15:39:54.603Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/zapos-ecd4e:testIamPermissions [none]
+[debug] [2026-12-11T15:39:54.603Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/zapos-ecd4e:testIamPermissions  x-goog-user-project=zapos-ecd4e
+[debug] [2026-12-11T15:39:54.604Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/zapos-ecd4e:testIamPermissions {"permissions":["firebase.projects.get","firebase.projects.update","firebaseauth.configs.update","firebasehosting.sites.update"]}
+[debug] [2026-12-11T15:40:03.046Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/zapos-ecd4e:testIamPermissions 200
+[debug] [2026-12-11T15:40:03.046Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/zapos-ecd4e:testIamPermissions {"permissions":["firebase.projects.get","firebase.projects.update","firebaseauth.configs.update","firebasehosting.sites.update"]}
+[debug] [2026-12-11T15:40:03.048Z] Checked if tokens are valid: true, expires at: 1797006712988
+[debug] [2026-12-11T15:40:03.048Z] Checked if tokens are valid: true, expires at: 1797006712988
+[debug] [2026-12-11T15:40:03.049Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/projects/zapos-ecd4e [none]
+[debug] [2026-12-11T15:40:08.871Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/projects/zapos-ecd4e 200
+[debug] [2026-12-11T15:40:08.872Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/projects/zapos-ecd4e {"projectId":"zapos-ecd4e","projectNumber":"853605010572","displayName":"zapos","name":"projects/zapos-ecd4e","resources":{"hostingSite":"zapos-ecd4e"},"state":"ACTIVE","labels":{"firebase":"enabled"},"etag":"1_d86b0e9f-e9b4-4901-9032-427f0f7ee3f6"}
+[info] 
+[info] === Deploying to 'zapos-ecd4e'...
+[info] 
+[info] i  deploying hosting, auth 
+[debug] [2026-12-11T15:40:08.879Z] Checked if tokens are valid: true, expires at: 1797006712988
+[debug] [2026-12-11T15:40:08.880Z] Checked if tokens are valid: true, expires at: 1797006712988
+[debug] [2026-12-11T15:40:08.880Z] >>> [apiv2][query] GET https://firebasehosting.googleapis.com/v1beta1/projects/zapos-ecd4e/sites/zapos-ecd4e [none]
+[debug] [2026-12-11T15:40:13.377Z] <<< [apiv2][status] GET https://firebasehosting.googleapis.com/v1beta1/projects/zapos-ecd4e/sites/zapos-ecd4e 200
+[debug] [2026-12-11T15:40:13.377Z] <<< [apiv2][body] GET https://firebasehosting.googleapis.com/v1beta1/projects/zapos-ecd4e/sites/zapos-ecd4e {"name":"projects/zapos-ecd4e/sites/zapos-ecd4e","defaultUrl":"https://zapos-ecd4e.web.app","appId":"1:853605010572:web:d24553c82977d8b91e3fa9","type":"DEFAULT_SITE"}
+[debug] [2026-12-11T15:40:13.383Z] Checked if tokens are valid: true, expires at: 1797006712988
+[debug] [2026-12-11T15:40:13.383Z] Checked if tokens are valid: true, expires at: 1797006712988
+[debug] [2026-12-11T15:40:13.385Z] >>> [apiv2][query] POST https://firebasehosting.googleapis.com/v1beta1/projects/zapos-ecd4e/sites/zapos-ecd4e/versions [none]
+[debug] [2026-12-11T15:40:13.385Z] >>> [apiv2][body] POST https://firebasehosting.googleapis.com/v1beta1/projects/zapos-ecd4e/sites/zapos-ecd4e/versions {"status":"CREATED","labels":{"deployment-tool":"cli-firebase"}}
+[debug] [2026-12-11T15:40:15.020Z] <<< [apiv2][status] POST https://firebasehosting.googleapis.com/v1beta1/projects/zapos-ecd4e/sites/zapos-ecd4e/versions 200
+[debug] [2026-12-11T15:40:15.020Z] <<< [apiv2][body] POST https://firebasehosting.googleapis.com/v1beta1/projects/zapos-ecd4e/sites/zapos-ecd4e/versions {"name":"projects/zapos-ecd4e/sites/zapos-ecd4e/versions/cc3f5e6d30585381","status":"CREATED","config":{},"labels":{"deployment-tool":"cli-firebase"}}
+[debug] [2026-12-11T15:40:15.116Z] Checked if tokens are valid: true, expires at: 1797006712988
+[debug] [2026-12-11T15:40:15.116Z] Checked if tokens are valid: true, expires at: 1797006712988
+[debug] [2026-12-11T15:40:15.116Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/projects/zapos-ecd4e:searchApps pageSize=100
+[debug] [2026-12-11T15:40:25.376Z] *** [apiv2] error from fetch(https://firebase.googleapis.com/v1beta1/projects/zapos-ecd4e:searchApps?pageSize=100, {"headers":{},"method":"GET","signal":{}}): ConnectTimeoutError: Connect Timeout Error (attempted address: firebase.googleapis.com:443, timeout: 10000ms)
+[debug] [2026-12-11T15:40:25.377Z] Failed to make request to https://firebase.googleapis.com/v1beta1/projects/zapos-ecd4e:searchApps?pageSize=100
+[debug] [2026-12-11T15:40:30.386Z] Analytics tracking failed during error path: Timed out. {}
+[debug] [2026-12-11T15:40:30.388Z] FirebaseError: Failed to make request to https://firebase.googleapis.com/v1beta1/projects/zapos-ecd4e:searchApps?pageSize=100
+    at RetryOperation._fn (/home/gbrl/.npm-global/lib/node_modules/firebase-tools/lib/apiv2.js:396:31)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[error] 
+[error] Error: Failed to list Firebase apps. See firebase-debug.log for more info.

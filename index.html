@@ -133,7 +133,7 @@
                     <i class="fa-solid fa-database"></i>
                 </div>
                 <div>
-                    <p class="font-display font-bold text-slate-800">Respaldo de datos</p>
+                    <p class="font-display font-bold text-slate-800">Respaldo y Firestore</p>
                     <p id="respaldo-info" class="text-xs text-slate-500">Cargando…</p>
                     <p id="respaldo-ultimo" class="text-[11px] text-slate-400"></p>
                 </div>
@@ -146,6 +146,10 @@
                 <button onclick="abrirSelectorImportacion()" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-rose-50 hover:text-brand-600 transition flex items-center justify-center gap-2">
                     <i class="fa-solid fa-file-import"></i>
                     <span>Importar respaldo</span>
+                </button>
+                <button onclick="exportarParaFirestore()" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-white hover:bg-slate-900 transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <span>Exportar para Firestore</span>
                 </button>
                 <input type="file" id="input-importar-respaldo" accept="application/json,.json" class="hidden" onchange="procesarArchivoRespaldo(event)">
             </div>
@@ -192,13 +196,23 @@
                             </select>
                         </div>
 
-                        <!-- Tienda Origen (texto libre, editable después) -->
+                        <!-- Tienda Origen (sucursal por alias) -->
                         <div>
                             <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
-                                <i class="fa-solid fa-store text-brand-500 mr-1"></i> Tienda donde está *
+                                <i class="fa-solid fa-store text-brand-500 mr-1"></i> ¿De dónde se saca? *
                             </label>
-                            <input type="text" id="t-tienda" required placeholder="Ej. Sucursal Central / Norte" class="glass-input w-full px-3.5 py-2.5 text-sm">
-                            <p class="text-[11px] text-slate-400 mt-1">Escríbela libremente; podrás editarla después.</p>
+                            <select id="t-tienda" required onchange="handleTiendaChange()" class="glass-input w-full px-3.5 py-2.5 text-sm font-semibold text-slate-700">
+                                <option value="">Selecciona sucursal…</option>
+                                <option value="24401">01 — 24401</option>
+                                <option value="24402">02 — 24402</option>
+                                <option value="24403">03 — 24403</option>
+                                <option value="24405">05 — 24405</option>
+                                <option value="24406">06 — 24406</option>
+                                <option value="24901">BG — 24901</option>
+                                <option value="otro">Otro (escribir)</option>
+                            </select>
+                            <input type="text" id="t-tienda-otro" placeholder="Nombre o código de otra tienda" class="glass-input w-full px-3.5 py-2.5 text-sm mt-2 hidden">
+                            <p class="text-[11px] text-slate-400 mt-1">Alias: 01 · 02 · 03 · 05 · 06 · BG</p>
                         </div>
 
                         <!-- Horario -->
@@ -212,6 +226,15 @@
                                 <option value="Tarde">🌇 Tarde</option>
                             </select>
                         </div>
+                    </div>
+
+                    <!-- Tiendas donde podría estar (selección múltiple) -->
+                    <div class="p-3.5 rounded-2xl bg-rose-50/70 border border-rose-100">
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-2">
+                            <i class="fa-solid fa-magnifying-glass text-brand-500 mr-1"></i> ¿En qué tiendas podría estar? *
+                        </label>
+                        <div id="tiendas-posibles" class="flex flex-wrap gap-2"></div>
+                        <p class="text-[11px] text-slate-500 mt-2">Marca una o varias. Solo esas aparecerán en el ticket, en este orden: 01 · 02 · 03 · 05 · 06 · BG.</p>
                     </div>
 
                     <!-- Tallas: una sola en traspaso, solicitada + nueva en cambio -->
@@ -303,9 +326,9 @@
                     <div>
                         <h3 class="font-display text-base font-bold text-slate-800 flex items-center gap-2">
                             <i class="fa-solid fa-file-pdf text-brand-600 text-lg"></i>
-                            Historial y Reporte Semanal en PDF
+                            Historial, PDF e impresión
                         </h3>
-                        <p class="text-xs text-slate-500">Selecciona una semana para filtrar o descargar el reporte detallado en PDF</p>
+                        <p class="text-xs text-slate-500">Descarga el PDF semanal o imprime lo que debes hacer hoy y los pendientes de días pasados</p>
                     </div>
 
                     <!-- Selector de Semana y Botón PDF -->
@@ -320,6 +343,10 @@
                         <button onclick="exportarTraspasosPDF()" class="btn-brand px-4 py-2 text-xs font-bold flex items-center gap-2">
                             <i class="fa-solid fa-download"></i>
                             <span>Descargar PDF Semanal</span>
+                        </button>
+                        <button onclick="abrirModalImpresion()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-white hover:bg-slate-900 transition flex items-center gap-2">
+                            <i class="fa-solid fa-print"></i>
+                            <span>Imprimir pendientes</span>
                         </button>
                     </div>
                 </div>
@@ -504,6 +531,8 @@
 
         </div>
     </main>
+
+    <div id="area-impresion" aria-hidden="true"></div>
 
     <script src="app.js"></script>
 </body>

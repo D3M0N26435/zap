@@ -7,6 +7,15 @@ const STORAGE_KEYS = {
     ULTIMO_RESPALDO: 'cambiazo_ultimo_respaldo_v1'
 };
 
+const SUCURSALES = [
+    { codigo: '24401', alias: '01' },
+    { codigo: '24402', alias: '02' },
+    { codigo: '24403', alias: '03' },
+    { codigo: '24405', alias: '05' },
+    { codigo: '24406', alias: '06' },
+    { codigo: '24901', alias: 'BG' }
+];
+
 let traspasos = [];
 let creditos = [];
 let importacionPendiente = null;
@@ -16,19 +25,50 @@ window.addEventListener('DOMContentLoaded', () => {
     cargarDatos();
     inicializarFechas();
     handleTipoChange();
+    handleTiendaChange();
+    renderSelectorTiendasPosibles();
     actualizarDashboard();
     actualizarInfoRespaldo();
     renderTraspasos();
     renderCreditos();
 });
 
+function resolverSucursal(valor) {
+    const texto = String(valor ?? '').trim();
+    const encontrada = SUCURSALES.find(s =>
+        s.alias.toLowerCase() === texto.toLowerCase() || s.codigo === texto
+    );
+    return encontrada
+        ? { tienda: encontrada.codigo, tiendaAlias: encontrada.alias }
+        : { tienda: texto, tiendaAlias: '' };
+}
+
+function aliasDeCodigo(codigo) {
+    const sucursal = SUCURSALES.find(s => s.codigo === codigo);
+    return sucursal ? sucursal.alias : codigo;
+}
+
+function etiquetaTienda(item) {
+    return item.tiendaAlias || item.tienda || '—';
+}
+
+function nombreCompletoTienda(item) {
+    return item.tiendaAlias ? `${item.tiendaAlias} · ${item.tienda}` : (item.tienda || '—');
+}
+
 function normalizarTraspaso(t) {
-    // Compatibilidad con registros guardados antes de existir tallaNueva / llegado.
-    return {
+    // Compatibilidad con registros guardados antes de tiendaAlias / tallaNueva / llegado.
+    const base = {
         tallaNueva: '',
         llegado: false,
+        tiendaAlias: '',
+        tiendasPosibles: [],
         ...t
     };
+    if (!Array.isArray(base.tiendasPosibles)) base.tiendasPosibles = [];
+    const resuelta = resolverSucursal(base.tienda);
+    if (!base.tiendaAlias && resuelta.tiendaAlias) base.tiendaAlias = resuelta.tiendaAlias;
+    return base;
 }
 
 function cargarDatos() {
@@ -46,7 +86,8 @@ function cargarDatos() {
                     id: 'TR-' + Date.now(),
                     codigo: 'NK-AIR-402',
                     tipo: 'Traspaso',
-                    tienda: 'Sucursal Shopping',
+                    tienda: '24406',
+                    tiendaAlias: '06',
                     talla: '41',
                     horario: 'Urgente',
                     paraQuien: 'Carlos Mendoza (Cliente en espera)',
@@ -61,7 +102,8 @@ function cargarDatos() {
                     id: 'TR-' + (Date.now() + 1),
                     codigo: 'AD-RUN-118',
                     tipo: 'Cambio',
-                    tienda: 'Tienda Central',
+                    tienda: '24901',
+                    tiendaAlias: 'BG',
                     talla: '37',
                     tallaNueva: '38',
                     horario: 'Tarde',
@@ -142,11 +184,26 @@ function actualizarInfoRespaldo() {
         : 'Aún no has exportado un respaldo.';
 }
 
+function descargarJson(objeto, nombreArchivo) {
+    const contenido = JSON.stringify(objeto, null, 2);
+    const blob = new Blob([contenido], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const enlace = document.createElement('a');
+
+    enlace.href = url;
+    enlace.download = nombreArchivo;
+    document.body.appendChild(enlace);
+    enlace.click();
+    enlace.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function construirRespaldo() {
     return {
         app: 'CambiaZO',
         schemaVersion: 1,
         exportedAt: new Date().toISOString(),
+        sucursales: SUCURSALES,
         traspasos: traspasos,
         creditos: creditos
     };
@@ -154,19 +211,9 @@ function construirRespaldo() {
 
 function exportarRespaldo() {
     try {
-        const contenido = JSON.stringify(construirRespaldo(), null, 2);
-        const blob = new Blob([contenido], { type: 'application/json;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
         const ahora = new Date();
         const hora = `${String(ahora.getHours()).padStart(2, '0')}${String(ahora.getMinutes()).padStart(2, '0')}`;
-        const enlace = document.createElement('a');
-
-        enlace.href = url;
-        enlace.download = `cambiazo-respaldo-${getTodayISO()}_${hora}.json`;
-        document.body.appendChild(enlace);
-        enlace.click();
-        enlace.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        descargarJson(construirRespaldo(), `cambiazo-respaldo-${getTodayISO()}_${hora}.json`);
 
         localStorage.setItem(STORAGE_KEYS.ULTIMO_RESPALDO, ahora.toISOString());
         actualizarInfoRespaldo();
@@ -441,6 +488,49 @@ function handleTipoChange() {
     if (!esCambio) inputNueva.value = '';
 }
 
+function handleTiendaChange() {
+    const valor = document.getElementById('t-tienda').value;
+    const inputOtro = document.getElementById('t-tienda-otro');
+    const esOtro = valor === 'otro';
+
+    inputOtro.classList.toggle('hidden', !esOtro);
+    inputOtro.required = esOtro;
+    if (!esOtro) inputOtro.value = '';
+}
+
+function renderSelectorTiendasPosibles() {
+    const contenedor = document.getElementById('tiendas-posibles');
+    if (!contenedor) return;
+
+    contenedor.innerHTML = SUCURSALES.map(s => `
+        <label class="tick-chip is-off cursor-pointer select-none">
+            <input type="checkbox" value="${s.codigo}" class="sr-only">
+            ${s.alias}
+        </label>
+    `).join('');
+
+    contenedor.querySelectorAll('input').forEach(input => {
+        input.addEventListener('change', () => {
+            const chip = input.closest('label');
+            chip.classList.toggle('is-on', input.checked);
+            chip.classList.toggle('is-off', !input.checked);
+        });
+    });
+}
+
+function resetSelectorTiendasPosibles() {
+    document.querySelectorAll('#tiendas-posibles input').forEach(input => {
+        input.checked = false;
+        input.closest('label').classList.remove('is-on');
+        input.closest('label').classList.add('is-off');
+    });
+}
+
+function tiendasPosiblesSeleccionadas() {
+    return Array.from(document.querySelectorAll('#tiendas-posibles input:checked'))
+        .map(input => input.value);
+}
+
 function updateFormDocLabel() {
     const checked = document.getElementById('t-con-documento').checked;
     const lbl = document.getElementById('label-doc-estado');
@@ -475,12 +565,30 @@ document.getElementById('form-traspaso').addEventListener('submit', (e) => {
     const subido = document.getElementById('t-subido-sistema').checked;
     const fechaSys = subido ? (document.getElementById('t-fecha-sistema').value || getTodayISO()) : '';
     const tipo = document.getElementById('t-tipo').value;
+    const tiendaSel = document.getElementById('t-tienda').value;
+    const tiendaValor = tiendaSel === 'otro'
+        ? document.getElementById('t-tienda-otro').value.trim()
+        : tiendaSel;
+    const tienda = resolverSucursal(tiendaValor);
+
+    if (!tienda.tienda) {
+        showToast('Indica la tienda de origen', 'error');
+        return;
+    }
+
+    const tiendasPosibles = tiendasPosiblesSeleccionadas();
+    if (!tiendasPosibles.length) {
+        showToast('Marca al menos una tienda donde podría estar el zapato', 'error');
+        return;
+    }
 
     const nuevo = {
         id: 'TR-' + Date.now(),
         codigo: document.getElementById('t-codigo').value.trim().toUpperCase(),
         tipo: tipo,
-        tienda: document.getElementById('t-tienda').value.trim(),
+        tienda: tienda.tienda,
+        tiendaAlias: tienda.tiendaAlias,
+        tiendasPosibles: tiendasPosibles,
         talla: document.getElementById('t-talla').value.trim(),
         tallaNueva: tipo === 'Cambio' ? document.getElementById('t-talla-nueva').value.trim() : '',
         horario: document.getElementById('t-horario').value,
@@ -501,6 +609,8 @@ document.getElementById('form-traspaso').addEventListener('submit', (e) => {
     updateFormDocLabel();
     toggleFormSystemDate();
     handleTipoChange();
+    handleTiendaChange();
+    resetSelectorTiendasPosibles();
     showToast(`Movimiento ${nuevo.codigo} registrado con éxito`, 'success');
 });
 
@@ -553,9 +663,23 @@ function eliminarTraspaso(id) {
     );
 }
 
+function handleEditTiendaChange() {
+    const valor = document.getElementById('select-edit-tienda').value;
+    const inputOtro = document.getElementById('input-edit-tienda');
+    const esOtro = valor === 'otro';
+
+    inputOtro.classList.toggle('hidden', !esOtro);
+    inputOtro.required = esOtro;
+}
+
 function abrirModalEditarTienda(id) {
     const item = traspasos.find(t => t.id === id);
     if (!item) return;
+
+    const seleccion = SUCURSALES.some(s => s.codigo === item.tienda) ? item.tienda : 'otro';
+    const opciones = SUCURSALES.map(s =>
+        `<option value="${s.codigo}" ${seleccion === s.codigo ? 'selected' : ''}>${s.alias} — ${s.codigo}</option>`
+    ).join('');
 
     document.getElementById('modal-title').textContent = 'Editar tienda de origen';
     document.getElementById('modal-body').innerHTML = `
@@ -564,8 +688,12 @@ function abrirModalEditarTienda(id) {
             <p class="text-xs text-slate-500">Tipo: <strong class="text-slate-800">${item.tipo === 'Cambio' ? 'Cambio de talla' : 'Traspaso'}</strong></p>
         </div>
         <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Tienda donde está / se realizó</label>
-            <input type="text" id="input-edit-tienda" value="${escapeHtml(item.tienda)}" class="glass-input w-full px-3.5 py-2.5 text-sm font-semibold">
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Sucursal de origen</label>
+            <select id="select-edit-tienda" onchange="handleEditTiendaChange()" class="glass-input w-full px-3.5 py-2.5 text-sm font-semibold text-slate-700">
+                <option value="otro" ${seleccion === 'otro' ? 'selected' : ''}>Otro (escribir)</option>
+                ${opciones}
+            </select>
+            <input type="text" id="input-edit-tienda" value="${escapeHtml(item.tienda)}" class="glass-input w-full px-3.5 py-2.5 text-sm font-semibold mt-2 ${seleccion === 'otro' ? '' : 'hidden'}">
         </div>
         <div class="flex justify-end gap-2 pt-2">
             <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">Cancelar</button>
@@ -573,21 +701,26 @@ function abrirModalEditarTienda(id) {
         </div>
     `;
     openModal();
-    document.getElementById('input-edit-tienda').focus();
-    document.getElementById('input-edit-tienda').select();
+    handleEditTiendaChange();
 }
 
 function guardarTienda(id) {
     const item = traspasos.find(t => t.id === id);
     if (!item) return;
 
-    const nuevaTienda = document.getElementById('input-edit-tienda').value.trim();
-    if (!nuevaTienda) {
+    const seleccion = document.getElementById('select-edit-tienda').value;
+    const valor = seleccion === 'otro'
+        ? document.getElementById('input-edit-tienda').value.trim()
+        : seleccion;
+    const resuelta = resolverSucursal(valor);
+
+    if (!resuelta.tienda) {
         showToast('La tienda no puede quedar vacía', 'error');
         return;
     }
 
-    item.tienda = nuevaTienda;
+    item.tienda = resuelta.tienda;
+    item.tiendaAlias = resuelta.tiendaAlias;
     guardarTraspasos();
     renderTraspasos();
     closeModal();
@@ -700,7 +833,7 @@ function renderTraspasos() {
             <div class="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-3 gap-x-3 gap-y-0.5 text-[11px]">
                 <div class="truncate">
                     <span class="text-slate-400 font-semibold uppercase">Tienda:</span>
-                    <span class="font-bold text-slate-700"><i class="fa-solid fa-store text-brand-500 mr-1"></i>${escapeHtml(t.tienda)}</span>
+                    <span class="font-bold text-slate-700" title="${escapeHtml(nombreCompletoTienda(t))}"><i class="fa-solid fa-store text-brand-500 mr-1"></i>${escapeHtml(etiquetaTienda(t))}</span>
                     <button onclick="abrirModalEditarTienda('${t.id}')" title="Editar tienda" class="ml-1 w-5 h-5 rounded-md text-slate-300 hover:text-brand-600 hover:bg-rose-50 inline-flex items-center justify-center transition">
                         <i class="fa-solid fa-pen text-[9px]"></i>
                     </button>
@@ -1161,6 +1294,182 @@ function exportarCreditosPDF() {
 
     doc.save(`Reporte_Creditos_${getTodayISO()}.pdf`);
     showToast('PDF de créditos descargado', 'success');
+}
+
+// =========================================================================
+// IMPRESIÓN DE PENDIENTES (HOJA O TICKET)
+// =========================================================================
+function esMovimientoPendiente(t) {
+    return !t.llegado || !t.conDocumento || !t.subidoSistema;
+}
+
+function movimientosParaImprimir(modo) {
+    const hoy = getTodayISO();
+    let lista;
+
+    if (modo === 'hoy') {
+        lista = traspasos.filter(t => t.fechaRegistro === hoy);
+    } else if (modo === 'pendientes') {
+        lista = traspasos.filter(t => t.fechaRegistro < hoy && esMovimientoPendiente(t));
+    } else {
+        lista = traspasos.filter(t =>
+            t.fechaRegistro === hoy || (t.fechaRegistro < hoy && esMovimientoPendiente(t))
+        );
+    }
+
+    return lista.sort((a, b) =>
+        (a.horario === 'Urgente' ? 0 : 1) - (b.horario === 'Urgente' ? 0 : 1) ||
+        String(b.fechaRegistro).localeCompare(String(a.fechaRegistro))
+    );
+}
+
+function abrirModalImpresion() {
+    const hoy = movimientosParaImprimir('hoy').length;
+    const pendientes = movimientosParaImprimir('pendientes').length;
+
+    document.getElementById('modal-title').textContent = 'Imprimir movimientos';
+    document.getElementById('modal-body').innerHTML = `
+        <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-100 space-y-1">
+            <p class="text-xs text-slate-600">Hoy: <strong>${hoy}</strong> · Pendientes de días pasados: <strong>${pendientes}</strong></p>
+            <p class="text-[11px] text-slate-500">Se considera pendiente si falta llegada, documento o subida al sistema.</p>
+            <p class="text-[11px] text-slate-500">El ticket solo lista las tiendas marcadas al registrar cada movimiento.</p>
+        </div>
+        <div class="space-y-2 text-sm text-slate-700">
+            <label class="flex items-center gap-2 cursor-pointer">
+                <input type="radio" name="modo-impresion" value="hoy" class="accent-brand-600"> Solo los de hoy
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+                <input type="radio" name="modo-impresion" value="pendientes" class="accent-brand-600"> Solo pendientes anteriores
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+                <input type="radio" name="modo-impresion" value="ambos" checked class="accent-brand-600"> Hoy + pendientes anteriores
+            </label>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-2">
+            <button onclick="imprimirMovimientos('hoja')" class="btn-brand px-4 py-2 text-xs font-bold flex items-center justify-center gap-2">
+                <i class="fa-solid fa-print"></i> Hoja A4
+            </button>
+            <button onclick="imprimirMovimientos('ticket')" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-white hover:bg-slate-900 transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-receipt"></i> Ticket 80 mm
+            </button>
+        </div>
+        <div class="flex justify-end pt-1">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">Cancelar</button>
+        </div>
+    `;
+    openModal();
+}
+
+function htmlImpresion(lista, modo, papel) {
+    const descripciones = {
+        hoy: 'Agregados hoy',
+        pendientes: 'Pendientes de días pasados',
+        ambos: 'Hoy + pendientes anteriores'
+    };
+    const esTicket = papel === 'ticket';
+
+    const filas = lista.map((t, idx) => {
+        const talla = t.tallaNueva ? `${t.talla} → ${t.tallaNueva}` : t.talla;
+
+        if (esTicket) {
+            const marcados = Array.isArray(t.tiendasPosibles) && t.tiendasPosibles.length
+                ? t.tiendasPosibles
+                : (t.tienda ? [t.tienda] : []);
+            const casillas = SUCURSALES
+                .filter(s => marcados.includes(s.codigo))
+                .map(s => `[ ] ${s.alias}`)
+                .join('  ');
+            return `
+            <div class="print-item print-pick-item">
+                <div class="print-pick-row">
+                    <span class="print-pick-top">${idx + 1}. ${escapeHtml(t.codigo)} · Talla ${escapeHtml(talla)}</span>
+                    <span class="print-store-grid">${casillas}</span>
+                </div>
+            </div>`;
+        }
+
+        const tipo = t.tipo === 'Cambio' ? 'CAMBIO DE TALLA' : 'TRASPASO';
+        return `
+            <div class="print-item">
+                <div class="print-item-top">
+                    <strong>${idx + 1}. ${escapeHtml(t.codigo)}</strong>
+                    <span>${escapeHtml(etiquetaTienda(t))} · ${formatFechaLegible(t.fechaRegistro)}</span>
+                </div>
+                <div class="print-line">${tipo} · Talla ${escapeHtml(talla)} · ${escapeHtml(t.horario)}</div>
+                <div class="print-line">Para: ${escapeHtml(t.paraQuien)} · Encargado: ${escapeHtml(t.responsable)}</div>
+                <div class="print-ticks">[${t.llegado ? 'x' : ' '}] Llegó  [${t.conDocumento ? 'x' : ' '}] Doc.  [${t.subidoSistema ? 'x' : ' '}] Sist.${(t.subidoSistema && t.fechaSistema) ? ` (${formatFechaLegible(t.fechaSistema)})` : ''}</div>
+            </div>`;
+    }).join('');
+
+    return `
+        <div class="print-doc ${esTicket ? 'print-ticket' : ''}">
+            <div class="print-header">
+                <h1>CambiaZO</h1>
+                <div class="print-meta">Traspasos y cambios · ${descripciones[modo]}</div>
+                <div class="print-meta">Generado: ${new Date().toLocaleString('es-BO')} · ${lista.length} movimiento(s)</div>
+            </div>
+            ${filas}
+            <div class="print-total">Total a realizar: ${lista.length}</div>
+        </div>`;
+}
+
+function imprimirMovimientos(papel) {
+    const seleccionado = document.querySelector('input[name="modo-impresion"]:checked');
+    const modo = seleccionado ? seleccionado.value : 'ambos';
+    const lista = movimientosParaImprimir(modo);
+
+    if (!lista.length) {
+        showToast('No hay movimientos para imprimir con ese filtro', 'error');
+        return;
+    }
+
+    document.getElementById('area-impresion').innerHTML = htmlImpresion(lista, modo, papel);
+
+    let estilo = document.getElementById('estilo-pagina-impresion');
+    if (!estilo) {
+        estilo = document.createElement('style');
+        estilo.id = 'estilo-pagina-impresion';
+        document.head.appendChild(estilo);
+    }
+    estilo.textContent = papel === 'ticket'
+        ? '@page { size: 80mm auto; margin: 4mm; }'
+        : '@page { size: A4; margin: 12mm; }';
+
+    closeModal();
+
+    const limpiar = () => {
+        document.getElementById('area-impresion').innerHTML = '';
+        estilo.textContent = '';
+        window.removeEventListener('afterprint', limpiar);
+    };
+    window.addEventListener('afterprint', limpiar);
+    window.print();
+}
+
+// =========================================================================
+// EXPORTACIÓN PARA FIRESTORE (colecciones listas para subir)
+// =========================================================================
+function construirDatosFirestore() {
+    return {
+        app: 'CambiaZO',
+        exportedAt: new Date().toISOString(),
+        collections: {
+            sucursales: SUCURSALES.map(s => ({ id: s.alias, codigo: s.codigo, alias: s.alias })),
+            traspasos: traspasos.map(t => ({ id: t.id, ...t })),
+            creditos: creditos.map(c => ({ id: c.id, ...c }))
+        }
+    };
+}
+
+function exportarParaFirestore() {
+    try {
+        const fecha = getTodayISO();
+        descargarJson(construirDatosFirestore(), `cambiazo-firestore-${fecha}.json`);
+        showToast('Exportación para Firestore descargada', 'success');
+    } catch (e) {
+        console.error('Error exportando para Firestore:', e);
+        showToast('No se pudo exportar para Firestore', 'error');
+    }
 }
 
 // =========================================================================
