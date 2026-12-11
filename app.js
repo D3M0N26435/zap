@@ -96,6 +96,7 @@ function cargarDatos() {
                     subidoSistema: false,
                     fechaSistema: '',
                     llegado: true,
+                    tiendasPosibles: ['24406'],
                     fechaRegistro: hoy
                 },
                 {
@@ -113,6 +114,7 @@ function cargarDatos() {
                     subidoSistema: true,
                     fechaSistema: hoy,
                     llegado: false,
+                    tiendasPosibles: ['24901', '24402'],
                     fechaRegistro: hoy
                 }
             ];
@@ -156,13 +158,23 @@ function cargarDatos() {
 }
 
 function guardarTraspasos() {
-    localStorage.setItem(STORAGE_KEYS.TRASPASOS, JSON.stringify(traspasos));
+    try {
+        localStorage.setItem(STORAGE_KEYS.TRASPASOS, JSON.stringify(traspasos));
+    } catch (e) {
+        console.error('Error guardando traspasos:', e);
+        showToast('No se pudo guardar en este navegador (almacenamiento lleno o bloqueado)', 'error');
+    }
     actualizarDashboard();
     actualizarInfoRespaldo();
 }
 
 function guardarCreditos() {
-    localStorage.setItem(STORAGE_KEYS.CREDITOS, JSON.stringify(creditos));
+    try {
+        localStorage.setItem(STORAGE_KEYS.CREDITOS, JSON.stringify(creditos));
+    } catch (e) {
+        console.error('Error guardando créditos:', e);
+        showToast('No se pudo guardar en este navegador (almacenamiento lleno o bloqueado)', 'error');
+    }
     actualizarDashboard();
     actualizarInfoRespaldo();
 }

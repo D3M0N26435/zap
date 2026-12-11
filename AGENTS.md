@@ -10,6 +10,9 @@ Files:
 - `styles.css` — custom CSS (glassmorphism, bubbles, buttons).
 - `app.js` — all application logic and rendering (classic script, not a module).
 - `tailwind.config.js` — sets the `brand` (red) palette and fonts on the Tailwind CDN.
+- `favicon.svg`, `404.html` — app icon and branded not-found page.
+- `scripts/build-public.js` — copies the deployable files into the generated `public/` folder.
+- `firebase.json`, `.firebaserc` — Firebase Hosting config and project `zapos-ecd4e`.
 - `FIRESTORE.md` — optional guide for uploading the Firestore export with the Admin SDK.
 
 ## Run / verify
@@ -19,6 +22,21 @@ Files:
   are all loaded from CDNs. `tailwind.config.js` must load immediately after the Tailwind CDN
   script, before `styles.css`.
 - To verify changes, reload and exercise both tabs; there is nothing else to run.
+
+## Deploy (Firebase Hosting)
+
+- Source files stay at the repo root. `npm run build` runs `scripts/build-public.js`, which wipes and
+  regenerates `public/` with `index.html`, `app.js`, `styles.css`, `tailwind.config.js`,
+  `favicon.svg` and `404.html`. `public/` is gitignored; never edit it directly.
+- `npm run deploy` (build + `firebase deploy --only hosting`) targets project `zapos-ecd4e`;
+  `npm run deploy:preview` publishes a temporary preview channel. `npm run serve` starts the
+  Hosting emulator.
+- `firebase.json` has no SPA rewrite on purpose: this is a single static page, so missing assets
+  must return 404 instead of `index.html`. Keep cache headers short because filenames are not
+  content-hashed.
+- GitHub workflows build `public/` before the Firebase action. Do not remove the build step.
+- Changing the deployment origin changes the `localStorage` origin; export a backup before the
+  first deploy and import it on the published site.
 
 ## Persistence (easy to break)
 

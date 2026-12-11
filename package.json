@@ -1,4 +1,10 @@
 {
+  "scripts": {
+    "build": "node scripts/build-public.js",
+    "serve": "npm run build && firebase emulators:start --only hosting",
+    "deploy": "npm run build && firebase deploy --only hosting",
+    "deploy:preview": "npm run build && firebase hosting:channel:deploy preview"
+  },
   "dependencies": {
     "firebase": "^13.5.0"
   }
