@@ -1357,13 +1357,20 @@ function abrirModalImpresion() {
                 <input type="radio" name="modo-impresion" value="ambos" checked class="accent-brand-600"> Hoy + pendientes anteriores
             </label>
         </div>
-        <div class="grid grid-cols-2 gap-2 pt-2">
-            <button onclick="imprimirMovimientos('hoja')" class="btn-brand px-4 py-2 text-xs font-bold flex items-center justify-center gap-2">
-                <i class="fa-solid fa-print"></i> Hoja A4
-            </button>
-            <button onclick="imprimirMovimientos('ticket')" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-white hover:bg-slate-900 transition flex items-center justify-center gap-2">
-                <i class="fa-solid fa-receipt"></i> Ticket 80 mm
-            </button>
+        <div class="space-y-2 pt-2">
+            <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">Formato</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <button onclick="imprimirMovimientos('hoja')" class="btn-brand px-4 py-2 text-xs font-bold flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-file-lines"></i> Hoja A4
+                </button>
+                <button onclick="imprimirMovimientos('ticket80')" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-white hover:bg-slate-900 transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-receipt"></i> Ticket 80 mm
+                </button>
+                <button onclick="imprimirMovimientos('ticket58')" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-700 text-white hover:bg-slate-800 transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-receipt"></i> Ticket 58 mm
+                </button>
+            </div>
+            <p class="text-[11px] text-slate-500">Para térmica elegí 80 mm o 58 mm: el ticket usa negro puro, letras gruesas y casillas marcadas para que se lea bien. Si igual sale claro, subí la densidad (oscuridad) y bajá la velocidad en la impresora.</p>
         </div>
         <div class="flex justify-end pt-1">
             <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">Cancelar</button>
@@ -1378,7 +1385,8 @@ function htmlImpresion(lista, modo, papel) {
         pendientes: 'Pendientes de días pasados',
         ambos: 'Hoy + pendientes anteriores'
     };
-    const esTicket = papel === 'ticket';
+    const esTicket = papel === 'ticket58' || papel === 'ticket80';
+    const claseTicket = papel === 'ticket58' ? 'print-ticket print-ticket-58' : 'print-ticket print-ticket-80';
 
     const filas = lista.map((t, idx) => {
         const talla = t.tallaNueva ? `${t.talla} → ${t.tallaNueva}` : t.talla;
@@ -1389,12 +1397,12 @@ function htmlImpresion(lista, modo, papel) {
                 : (t.tienda ? [t.tienda] : []);
             const casillas = SUCURSALES
                 .filter(s => marcados.includes(s.codigo))
-                .map(s => `[ ] ${s.alias}`)
-                .join('  ');
+                .map(s => `<span class="store-check"><span class="store-box"></span>${s.alias}</span>`)
+                .join('');
             return `
             <div class="print-item print-pick-item">
                 <div class="print-pick-row">
-                    <span class="print-pick-top">${idx + 1}. ${escapeHtml(t.codigo)} · Talla ${escapeHtml(talla)}</span>
+                    <span class="print-pick-top"><span class="print-num">${idx + 1}.</span> <span class="print-code">${escapeHtml(t.codigo)}</span> <span class="print-size">T ${escapeHtml(talla)}</span></span>
                     <span class="print-store-grid">${casillas}</span>
                 </div>
             </div>`;
@@ -1414,7 +1422,7 @@ function htmlImpresion(lista, modo, papel) {
     }).join('');
 
     return `
-        <div class="print-doc ${esTicket ? 'print-ticket' : ''}">
+        <div class="print-doc ${esTicket ? claseTicket : ''}">
             <div class="print-header">
                 <h1>CambiaZO</h1>
                 <div class="print-meta">Traspasos y cambios · ${descripciones[modo]}</div>
@@ -1443,9 +1451,13 @@ function imprimirMovimientos(papel) {
         estilo.id = 'estilo-pagina-impresion';
         document.head.appendChild(estilo);
     }
-    estilo.textContent = papel === 'ticket'
-        ? '@page { size: 80mm auto; margin: 4mm; }'
-        : '@page { size: A4; margin: 12mm; }';
+    if (papel === 'ticket58') {
+        estilo.textContent = '@page { size: 58mm auto; margin: 2.5mm; }';
+    } else if (papel === 'ticket80') {
+        estilo.textContent = '@page { size: 80mm auto; margin: 3mm; }';
+    } else {
+        estilo.textContent = '@page { size: A4; margin: 12mm; }';
+    }
 
     closeModal();
 

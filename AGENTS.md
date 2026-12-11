@@ -71,15 +71,18 @@ Files:
 - `abrirModalImpresion()` offers three ranges: `hoy`, `pendientes` (only records dated before today
   that still lack `llegado`, `conDocumento` or `subidoSistema`), and `ambos` (the default union).
   `movimientosParaImprimir()` applies the filter and sorts "Urgente" first.
-- `imprimirMovimientos(papel)` renders into `#area-impresion` and injects `#estilo-pagina-impresion`
-  with `@page { size: A4 }` or `@page { size: 80mm auto }`. `styles.css` hides every other direct
+- `imprimirMovimientos(papel)` accepts `hoja`, `ticket80` or `ticket58`; it renders into
+  `#area-impresion` and injects `#estilo-pagina-impresion` with `@page { size: A4 }`,
+  `80mm auto` (3 mm margin) or `58mm auto` (2.5 mm margin). `styles.css` hides every other direct
   child of `<body>` under `@media print`, so keep `#area-impresion` as a direct body child.
-- `htmlImpresion()` keeps the detailed four-line body for A4. For `ticket`, it intentionally drops
-  type/responsible/date/tick fields and prints only `código · talla` on the left plus, right-aligned
-  in the same row, a `[ ] alias` checkbox for each code in `tiendasPosibles`, filtered through
-  `SUCURSALES` so the catalog order wins. Legacy records with no `tiendasPosibles` fall back to
-  their source `tienda`. There is no "all stores" legend. Keep `escapeHtml()` on all user text in
-  both branches. Do not call `window.print()` without a non-empty filtered list.
+- `htmlImpresion()` keeps the detailed four-line body for A4. For tickets it prints only
+  `código · talla` plus the selected store checkboxes, in `SUCURSALES` order. The `print-ticket-80`
+  class keeps code and stores in one row; `print-ticket-58` stacks them so they fit. Thermal styling
+  uses pure black, 700–900 weights, a bordered `.store-box` instead of faint `[ ]` text, and
+  `print-color-adjust: exact`; do not lighten these colors. Legacy records with no
+  `tiendasPosibles` fall back to their source `tienda`. There is no "all stores" legend. Keep
+  `escapeHtml()` on all user text in both branches. Do not call `window.print()` without a
+  non-empty filtered list.
 
 ## Domain literals — do not rename casually
 
